@@ -1,12 +1,17 @@
 # cosmic-01 — Unicorn Viz effect pack
 
-**Version 0.11.2**
+**Version 0.11.3**
 
 
 deep space / lensing / trippy cosmic visuals
 
 ## Changelog
 
+- **0.11.3** — Sun Ship 3000 no longer hard-cuts when the speed changes: it
+  declares its shader phase, `iTime * (0.6 + 0.5 * iSpeed)`, as
+  `SPEED_TIME_BIAS` / `SPEED_TIME_SCALE` for core's `apply_speed` (audit
+  2026-11-26 P2-1).  `sun_ship_3000.py` `__version__` was stale at 0.11.1; it
+  now matches.
 - **0.11.2** — Alien Invasion: the starfield's stars were a bare threshold on a
   cell hash, which fills the whole square cell and reads as a grid of hard
   little marks. Each star is now a soft round point placed inside its cell.

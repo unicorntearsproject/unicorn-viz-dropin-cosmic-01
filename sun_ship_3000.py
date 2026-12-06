@@ -26,7 +26,7 @@ the control room.
 """
 from __future__ import annotations
 
-__version__ = '0.11.1'
+__version__ = '0.11.3'
 
 import moderngl
 
@@ -160,6 +160,9 @@ class SunShip3000(BaseEffect):
     NAME = "Sun Ship 3000"
     AUTHOR = "unicorn-viz"
     TAGS = ['cosmic', 'sci-fi', 'shooter', 'energetic', 'groovy', 'neon']
+    # Shader phase: iTime * (0.6 + 0.5 * iSpeed).
+    SPEED_TIME_BIAS = 0.6
+    SPEED_TIME_SCALE = 0.5
     PING_PONG_FRIENDS = [
         # Cosmic neighbours
         'Cosmos',
