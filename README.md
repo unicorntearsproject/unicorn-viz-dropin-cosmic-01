@@ -1,12 +1,13 @@
 # cosmic-01 — Unicorn Viz effect pack
 
-**Version 0.11.3**
+**Version 0.11.4**
 
 
 deep space / lensing / trippy cosmic visuals
 
 ## Changelog
 
+- **0.11.4** — Cosmos, Wavey Gravy: the star and noise hash no longer collapses in float32 at large inputs (stars, sparkle and nebula detail froze into lattices; audit 2026-09-30 E2), and Cosmos's nebula no longer jumps at its old 1024 s wrap; Sun Ship 3000's formation no longer jumps when its mid phase wrapped (audit 2026-11-26 P2-9).
 - **0.11.3** — Sun Ship 3000 no longer hard-cuts when the speed changes: it
   declares its shader phase, `iTime * (0.6 + 0.5 * iSpeed)`, as
   `SPEED_TIME_BIAS` / `SPEED_TIME_SCALE` for core's `apply_speed` (audit

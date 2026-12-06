@@ -26,7 +26,9 @@ the control room.
 """
 from __future__ import annotations
 
-__version__ = '0.11.3'
+__version__ = '0.11.4'
+
+import math
 
 import moderngl
 
@@ -56,7 +58,8 @@ uniform float iIntensity;
 uniform float iZoomGain;
 uniform float iEnemyGain;
 uniform float iStrobeGain;
-uniform float iMidPhase;   // CPU-integrated mid phase (audio-speed safe)
+uniform float iMidPhase;   // CPU-integrated mid phase, mod 40*pi (formation sines)
+uniform float iMidFire;    // the same phase * 1.2, mod 1 (enemy fire)
 uniform float iTrebPhase;  // CPU-integrated treble phase
 uniform float iExplPhase;  // CPU-integrated explosion phase
 in  vec2 v_pos;
@@ -106,7 +109,7 @@ void main() {
     for (int f = 0; f < 16; f++) {
         float ff = float(f);
         float fire_x = cos(ff * 0.4) * 0.3;
-        float fire_y = fract(t * 0.5 + iMidPhase * 1.2 + ff * 0.1) - 0.5;
+        float fire_y = fract(t * 0.5 + iMidFire + ff * 0.1) - 0.5;
         float fire_w = smoothstep(0.008, 0.0, abs(p.x - fire_x)) * smoothstep(0.0, -0.5, fire_y);
         col += vec3(1.0, 0.1, 0.3) * fire_w * (0.6 + iMid) * (0.7 + iTreble * 0.7);
     }
@@ -209,7 +212,11 @@ class SunShip3000(BaseEffect):
             self._explosion = 1.0
         self._explosion = max(self._explosion, self._bass * 0.25)
         rate = 0.6 + float(self.parameters['speed']) * 0.5
-        self._mid_phase = (self._mid_phase + dt * rate * self._mid) % 1000.0
+        # Unwrapped (float64): its consumers repeat at 40*pi and 5/6, which
+        # share no period, so render() reduces it once per consumer.  The
+        # old % 1000 jumped the formation at every wrap (audit 2026-11-26
+        # P2-9).
+        self._mid_phase += dt * rate * self._mid
         self._treb_phase = (self._treb_phase + dt * rate * self._treble) % 1000.0
         self._expl_phase = (self._expl_phase + dt * rate * self._explosion) % 1000.0
 
@@ -226,7 +233,8 @@ class SunShip3000(BaseEffect):
         p["iZoomGain"].value = self.parameters["zoom"]
         p["iEnemyGain"].value = self.parameters["enemy_gain"]
         p["iStrobeGain"].value = self.parameters["strobe"]
-        p["iMidPhase"].value = self._mid_phase
+        p["iMidPhase"].value = self._mid_phase % (40.0 * math.pi)
+        p["iMidFire"].value = (self._mid_phase * 1.2) % 1.0
         p["iTrebPhase"].value = self._treb_phase
         p["iExplPhase"].value = self._expl_phase
         self._vao.render(moderngl.TRIANGLE_STRIP)

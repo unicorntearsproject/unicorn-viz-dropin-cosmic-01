@@ -30,12 +30,20 @@ uniform float iBass;
 uniform float iTreble;
 uniform float iBeat;
 uniform float iSpeed;
+uniform float iStarScroll;   // star-cell scroll, t * 24 mod 512 (CPU, float64)
 
 in vec2 v_uv;
 out vec4 fragColor;
 
 float hash(vec2 p) {
-    return fract(sin(dot(p, vec2(41.3, 289.1))) * 74243.91);
+    // Bounded, fract-based hash.  The sin() hash this replaces collapses in
+    // float32 past inputs of a few hundred (sparkle, stars and noise freeze
+    // into lattices); mod 512 first keeps every input in range (audit
+    // 2026-09-30 E2).
+    p = mod(p, 512.0);
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
 }
 
 float noise(vec2 p) {
@@ -66,10 +74,10 @@ void main() {
 
     float t = iTime * (0.2 + 0.8 * iSpeed);
 
-    // tw: bounded time for every hash/fbm input — unbounded t pushes the
-    // finest fbm octave and the star-cell hash past float32's 2^23 mantissa
-    // (banded nebula detail, stuck/striped stars; audit 2026-08-03 §8).
-    float tw = mod(t, 1024.0);
+    // hash() bounds its own input, so the nebula takes t unwrapped: the old
+    // mod(t, 1024) replaced the nebula in one frame at every wrap (audit
+    // 2026-11-26 P2-9).
+    float tw = t;
     float n1 = fbm(uv * 1.4 + vec2(tw * 0.08, -tw * 0.03));
     float n2 = fbm(uv * 2.3 - vec2(tw * 0.06, tw * 0.05));
     float neb = smoothstep(0.35, 0.95, n1 * 0.7 + n2 * 0.5);
@@ -83,7 +91,9 @@ void main() {
     col *= 0.25 + neb * 1.1;
 
     // Stars
-    vec2 st = (uv + vec2(mod(t * 0.2, 128.0), 0.0)) * 120.0;
+    // The scroll arrives reduced at the hash's period, so it never jumps and
+    // keeps sub-cell precision at any t.
+    vec2 st = uv * 120.0 + vec2(iStarScroll, 0.0);
     vec2 cell = floor(st);
     vec2 f = fract(st) - 0.5;
     float starSeed = hash(cell);
@@ -162,6 +172,8 @@ class Cosmos(BaseEffect):
         self._prog["iTreble"].value = self._treble
         self._prog["iBeat"].value = self._beat
         self._prog["iSpeed"].value = float(self.parameters["speed"])
+        t = self.time * (0.2 + 0.8 * float(self.parameters["speed"]))
+        self._prog["iStarScroll"].value = (t * 24.0) % 512.0
         self._vao.render(moderngl.TRIANGLE_STRIP)
 
     def destroy(self) -> None:

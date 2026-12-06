@@ -35,7 +35,14 @@ in vec2 v_uv;
 out vec4 fragColor;
 
 float hash(vec2 p) {
-    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+    // Bounded, fract-based hash.  The sin() hash this replaces collapses in
+    // float32 past inputs of a few hundred (sparkle, stars and noise freeze
+    // into lattices); mod 512 first keeps every input in range (audit
+    // 2026-09-30 E2).
+    p = mod(p, 512.0);
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
 }
 
 float noise(vec2 p) {
