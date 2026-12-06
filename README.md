@@ -1,4 +1,4 @@
-# cosmic-01 — Unicorn Viz effect pack
+# effects-cosmic — Unicorn Viz effect pack
 
 **Version 0.11.4**
 
